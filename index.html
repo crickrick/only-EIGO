@@ -275,9 +275,57 @@
   @media (prefers-reduced-motion: reduce){
     .reach-badge, .reach-banner{ animation:none; }
   }
+
+  /* ---------- version badge ---------- */
+  .ver-badge{
+    position:fixed; top:10px; right:12px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px; color:var(--muted);
+    background:rgba(255,255,255,0.06);
+    border:1px solid var(--line);
+    padding:3px 8px; border-radius:999px;
+    z-index:5;
+  }
+
+  /* ---------- rules ---------- */
+  .rules-list{ list-style:none; display:flex; flex-direction:column; gap:10px; }
+  .rules-list li{
+    display:flex; gap:10px; align-items:flex-start;
+    font-size:13.5px; line-height:1.65; color:var(--cream);
+  }
+  .rules-list .rn{
+    flex:none;
+    font-family:'Fredoka', sans-serif; font-weight:600; font-size:12px;
+    background:var(--bg3); color:var(--yellow);
+    width:22px; height:22px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    margin-top:2px;
+  }
+  .rules-list li.important{
+    background:rgba(255,75,62,0.10);
+    border:1px solid rgba(255,75,62,0.45);
+    border-radius:12px;
+    padding:10px 12px;
+  }
+  .rules-list li.important .rn{ background:var(--flame); color:#fff; }
+  .rule-em{ color:var(--flame); font-weight:700; }
+  .rule-em2{ color:var(--yellow); font-weight:700; }
+
+  /* ---------- win score chip ---------- */
+  .win-chip{
+    text-align:center;
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px; color:var(--muted);
+    margin-bottom:10px;
+  }
+  .win-chip b{
+    font-family:'Fredoka', sans-serif;
+    color:var(--yellow); font-size:14px;
+  }
 </style>
 </head>
 <body>
+<div class="ver-badge">ver 3.5</div>
 
 <div class="wrap">
   <div class="brand">
@@ -312,6 +360,18 @@
       <div class="err" id="joinErr"></div>
     </div>
     <div class="hint">ホストが「ルームを作る」でルームコードを発行し、参加者にコードを共有してください（最大6人）</div>
+
+    <div class="card" style="margin-top:16px;">
+      <h2>📖 ルール</h2>
+      <ul class="rules-list">
+        <li><span class="rn">1</span><span>出題者は、提示された単語を<b>英語のみ</b>で説明します</span></li>
+        <li><span class="rn">2</span><span>回答者たちは、その単語を英語で回答します（レベルによっては日本語回答OK）</span></li>
+        <li><span class="rn">3</span><span><span class="rule-em2">回答は1回の出題につき1人1度だけ！</span>よく考えてから答えよう</span></li>
+        <li><span class="rn">4</span><span>正解が出たら、その回答者と出題者に1点ずつ入ります</span></li>
+        <li><span class="rn">5</span><span>勝利点に届いた人が優勝します</span></li>
+        <li class="important"><span class="rn">6</span><span><span class="rule-em">出題者が日本語を話したら…</span>それを指摘した回答者<b>のみ</b>に1点が入り、そのまま次のラウンドへ進みます</span></li>
+      </ul>
+    </div>
   </div>
 
   <!-- ===== LOBBY ===== -->
@@ -340,6 +400,7 @@
 
   <!-- ===== PLAY ===== -->
   <div class="screen" id="screen-play">
+    <div class="win-chip">🏁 勝利点 <b id="winScoreChip">-</b> 点</div>
     <div class="scoreboard" id="scoreboard"></div>
     <div id="reachBanner"></div>
     <div class="describer-banner">
@@ -613,6 +674,7 @@ const waitWordStage = document.getElementById('waitWordStage');
 function enterPlay(state){ goTo('play'); renderPlay(state); listenRoom(roomCode); }
 
 function renderPlay(state){
+  document.getElementById('winScoreChip').textContent = state.winScore;
   scoreboardEl.innerHTML='';
   const reachPlayers = [];
   state.players.forEach((p,i)=>{
