@@ -252,6 +252,29 @@
   .final-row .fs{ font-family:'Fredoka', sans-serif; font-weight:600; }
 
   .stack{ display:flex; flex-direction:column; gap:10px; }
+
+  /* ---------- reach! ---------- */
+  .score-card.reach{ border-color:var(--flame); }
+  .reach-badge{
+    position:absolute; top:-9px; right:-6px;
+    background:var(--flame); color:#fff;
+    font-family:'Yusei Magic', sans-serif;
+    font-size:10px; padding:2px 8px; border-radius:999px;
+    box-shadow:0 2px 6px rgba(255,75,62,0.5);
+    animation:reachPulse 1s infinite;
+  }
+  @keyframes reachPulse{ 0%,100%{ transform:scale(1);} 50%{ transform:scale(1.12);} }
+  .reach-banner{
+    text-align:center;
+    font-family:'Yusei Magic', sans-serif;
+    font-size:15px;
+    color:var(--flame);
+    margin:-8px 0 14px;
+    animation:reachPulse 1s infinite;
+  }
+  @media (prefers-reduced-motion: reduce){
+    .reach-badge, .reach-banner{ animation:none; }
+  }
 </style>
 </head>
 <body>
@@ -318,6 +341,7 @@
   <!-- ===== PLAY ===== -->
   <div class="screen" id="screen-play">
     <div class="scoreboard" id="scoreboard"></div>
+    <div id="reachBanner"></div>
     <div class="describer-banner">
       <div class="eyebrow">出題者</div>
       <div class="name" id="describerName">-</div>
@@ -344,7 +368,7 @@
         <div class="en" id="wordEn">translation</div>
       </div>
       <div class="stack">
-        <button class="btn ghost small" id="redrawBtn">🔁 別のお題にする（点数は入りません）</button>
+        <button class="btn ghost small" id="redrawBtn">🔁 難易度から選び直す（点数は入りません）</button>
         <button class="btn mint" id="correctBtn">✅ 正解者がいた！誰が当てた？</button>
         <button class="btn danger" id="foulBtn">🚫 日本語を使った！誰が気づいた？</button>
       </div>
@@ -429,12 +453,13 @@ const WORDS = {
       ["夢","dream"],["風","wind"],["星","star"],["地図","map"],["切手","stamp"],
       ["信号","traffic light"],["図書館","library"],["冷蔵庫","refrigerator"],
       ["歯ブラシ","toothbrush"],["枕","pillow"],["風船","balloon"]],
-  3: [["折り畳み傘","folding umbrella"],["ノートパソコン","laptop"],["加湿器","humidifier"],
-      ["空気清浄機","air purifier"],["全自動洗濯機","fully automatic washing machine"],
-      ["生活習慣病","lifestyle disease"],["確定申告","tax return filing"],
-      ["首都高速道路","metropolitan expressway"],["建築基準法","building code"],
-      ["炊飯器","rice cooker"],["体温計","thermometer"],["賃貸契約","rental lease"],
-      ["健康保険証","health insurance card"],["満員電車","packed commuter train"]],
+  3: [["火山","volcano"],["地震","earthquake"],["磁石","magnet"],["迷路","maze"],
+      ["香水","perfume"],["水族館","aquarium"],["灯台","lighthouse"],["ノートパソコン","laptop"],
+      ["砂漠","desert"],["はしご","ladder"],["車輪","wheel"],["毛布","blanket"],
+      ["封筒","envelope"],["天井","ceiling"],["骨","bone"],["財布","wallet"],
+      ["ヘルメット","helmet"],["はさみ","scissors"],["タオル","towel"],["スタジアム","stadium"],
+      ["日記","diary"],["砂浜","beach"],["洞窟","cave"],["博物館","museum"],
+      ["カレンダー","calendar"],["冒険","adventure"],["約束","promise"],["幽霊","ghost"]],
   4: [["阿吽の呼吸","perfect unspoken teamwork"],["忖度","anticipating someone's wishes"],
       ["一期一会","a once-in-a-lifetime encounter"],["積読","buying books you never read"],
       ["五月病","post-holiday slump in new employees"],["判官贔屓","sympathy for the underdog"],
@@ -611,14 +636,22 @@ function enterPlay(state){ goTo('play'); renderPlay(state); listenRoom(roomCode)
 
 function renderPlay(state){
   scoreboardEl.innerHTML='';
+  const reachPlayers = [];
   state.players.forEach((p,i)=>{
+    const isReach = p.score === state.winScore - 1;
+    if(isReach) reachPlayers.push(p.name);
     const c = document.createElement('div');
-    c.className='score-card'+(i===state.describerIdx?' active':'')+(p.id===myId?' me':'');
-    c.innerHTML = `<div class="role">${i===state.describerIdx?'出題者':''}</div>
+    c.className='score-card'+(i===state.describerIdx?' active':'')+(p.id===myId?' me':'')+(isReach?' reach':'');
+    c.innerHTML = `${isReach?'<div class="reach-badge">リーチ!</div>':''}
+                   <div class="role">${i===state.describerIdx?'出題者':''}</div>
                    <div class="nm">${escapeHtml(p.name)}</div>
                    <div class="sc">${p.score}</div>`;
     scoreboardEl.appendChild(c);
   });
+  const reachBanner = document.getElementById('reachBanner');
+  reachBanner.innerHTML = reachPlayers.length
+    ? `<div class="reach-banner">🔥 ${reachPlayers.map(escapeHtml).join('さん、')}さん、あと1点で優勝！</div>`
+    : '';
   const describer = state.players[state.describerIdx];
   describerNameEl.textContent = describer ? describer.name : '-';
   const amIDescriber = describer && describer.id===myId;
@@ -657,11 +690,9 @@ document.querySelectorAll('.diff-btn').forEach(btn=>{
 
 document.getElementById('redrawBtn').onclick = async ()=>{
   const state = await readRoom(roomCode);
-  if(!state || !state.currentWord) return;
-  const lv = state.currentWord.lv;
-  if(!state.decks[lv] || state.decks[lv].length===0) state.decks[lv]=shuffled(WORDS[lv]);
-  const [ja,en] = state.decks[lv].pop();
-  state.currentWord = {ja,en,lv};
+  if(!state) return;
+  state.roundPhase = 'idle';
+  state.currentWord = null;
   await writeRoom(state);
   renderPlay(state);
 };
