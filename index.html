@@ -417,18 +417,18 @@ const db = firebase.database();
 <script>
 /* ---------------- word banks ---------------- */
 const WORDS = {
-  1: [["傘","umbrella"],["ハンバーガー","hamburger"],["机","desk"],["椅子","chair"],
-      ["犬","dog"],["猫","cat"],["りんご","apple"],["靴","shoes"],["帽子","hat"],
-      ["時計","clock"],["電話","phone"],["鉛筆","pencil"],["本","book"],["水","water"],
-      ["太陽","sun"],["空","sky"],["車","car"],["自転車","bicycle"],["魚","fish"],["花","flower"],
-      ["卵","egg"],["牛乳","milk"],["鞄","bag"],["窓","window"],["ドア","door"]],
-  2: [["エレベーター","elevator"],["エスカレーター","escalator"],["冷蔵庫","refrigerator"],
-      ["洗濯機","washing machine"],["信号機","traffic light"],["消火器","fire extinguisher"],
-      ["電子レンジ","microwave"],["掃除機","vacuum cleaner"],["図書館","library"],
-      ["美容院","hair salon"],["歯医者","dentist"],["郵便局","post office"],
-      ["駐車場","parking lot"],["交差点","intersection"],["遊園地","amusement park"],
-      ["財布","wallet"],["傘立て","umbrella stand"],["扇風機","electric fan"],
-      ["自動販売機","vending machine"],["踏切","railroad crossing"]],
+  1: [["傘","umbrella"],["ハンバーガー","hamburger"],["犬","dog"],["猫","cat"],
+      ["りんご","apple"],["卵","egg"],["牛乳","milk"],["水","water"],["本","book"],
+      ["車","car"],["魚","fish"],["鳥","bird"],["帽子","hat"],["靴","shoes"],
+      ["ボール","ball"],["ドア","door"],["椅子","chair"],["机","desk"],["ピザ","pizza"],
+      ["バナナ","banana"],["太陽","sun"],["雨","rain"],["ベッド","bed"],["カメラ","camera"],
+      ["ケーキ","cake"]],
+  2: [["エスカレーター","escalator"],["エレベーター","elevator"],["花","flower"],
+      ["虹","rainbow"],["影","shadow"],["鏡","mirror"],["鍵","key"],["時計","clock"],
+      ["橋","bridge"],["島","island"],["雲","cloud"],["氷","ice"],["階段","stairs"],
+      ["夢","dream"],["風","wind"],["星","star"],["地図","map"],["切手","stamp"],
+      ["信号","traffic light"],["図書館","library"],["冷蔵庫","refrigerator"],
+      ["歯ブラシ","toothbrush"],["枕","pillow"],["風船","balloon"]],
   3: [["折り畳み傘","folding umbrella"],["ノートパソコン","laptop"],["加湿器","humidifier"],
       ["空気清浄機","air purifier"],["全自動洗濯機","fully automatic washing machine"],
       ["生活習慣病","lifestyle disease"],["確定申告","tax return filing"],
@@ -526,7 +526,7 @@ document.getElementById('createRoomBtn').onclick = async ()=>{
     code, winScore, phase:'lobby',
     players:[{id:myId, name, score:0}],
     describerIdx:0, roundPhase:'idle', currentWord:null,
-    decks: freshDecks(), winnerId:null
+    decks: freshDecks(), winnerIds:null
   };
   const ok = await writeRoom(state);
   if(!ok){ errEl.textContent='ルーム作成に失敗しました。もう一度お試しください'; return; }
@@ -706,9 +706,9 @@ document.getElementById('foulBtn').onclick = async ()=>{
   });
 };
 async function afterScoring(state){
-  const winner = state.players.find(p=>p.score>=state.winScore);
-  if(winner){
-    state.phase='victory'; state.winnerId=winner.id;
+  const winners = state.players.filter(p=>p.score>=state.winScore);
+  if(winners.length>0){
+    state.phase='victory'; state.winnerIds=winners.map(p=>p.id);
     await writeRoom(state);
     enterVictory(state);
     return;
@@ -722,14 +722,20 @@ async function afterScoring(state){
 /* ---------------- VICTORY screen ---------------- */
 function enterVictory(state){ goTo('victory'); renderVictory(state); listenRoom(roomCode); }
 function renderVictory(state){
-  const winner = state.players.find(p=>p.id===state.winnerId) || state.players.slice().sort((a,b)=>b.score-a.score)[0];
-  document.getElementById('winnerName').textContent = winner.name;
-  document.getElementById('winnerScore').textContent = winner.score+' 点で優勝';
+  let winners = [];
+  if(state.winnerIds && state.winnerIds.length) winners = state.players.filter(p=>state.winnerIds.includes(p.id));
+  else if(state.winnerId) winners = state.players.filter(p=>p.id===state.winnerId);
+  if(winners.length===0) winners = [state.players.slice().sort((a,b)=>b.score-a.score)[0]];
+  const winnerIdSet = winners.map(p=>p.id);
+  document.getElementById('winnerName').textContent = winners.map(p=>p.name).join(' & ');
+  document.getElementById('winnerScore').textContent = winners.length>1
+    ? winners[0].score+' 点で同時優勝！'
+    : winners[0].score+' 点で優勝';
   const finalList = document.getElementById('finalList');
   finalList.innerHTML='';
   state.players.slice().sort((a,b)=>b.score-a.score).forEach(p=>{
     const row = document.createElement('div');
-    row.className='final-row'+(p.id===winner.id?' win':'');
+    row.className='final-row'+(winnerIdSet.includes(p.id)?' win':'');
     row.innerHTML = `<span class="fn">${escapeHtml(p.name)}</span><span class="fs">${p.score}</span>`;
     finalList.appendChild(row);
   });
@@ -741,7 +747,7 @@ document.getElementById('rematchBtn').onclick = async ()=>{
   if(!state) return;
   state.players.forEach(p=>p.score=0);
   state.describerIdx=0; state.phase='playing'; state.roundPhase='idle'; state.currentWord=null;
-  state.decks = freshDecks(); state.winnerId=null;
+  state.decks = freshDecks(); state.winnerIds=null;
   await writeRoom(state);
   enterPlay(state);
 };
