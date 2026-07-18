@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>オンリーエイゴ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Yusei+Magic&family=Zen+Maru+Gothic:wght@400;500;700;900&family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#2A1B4D;
+    --bg2:#3B2569;
+    --bg3:#4A2F80;
+    --cream:#FFF7ED;
+    --pink:#FF5C8A;
+    --pink-deep:#E8447A;
+    --yellow:#FFC94D;
+    --mint:#3ED9A5;
+    --flame:#FF4B3E;
+    --muted:#B7A9DE;
+    --line: rgba(255,255,255,0.12);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    background:
+      radial-gradient(circle at 8px 8px, rgba(255,255,255,0.05) 2px, transparent 2.5px),
+      radial-gradient(circle at 60% 8%, rgba(255,92,138,0.14), transparent 45%),
+      radial-gradient(circle at 92% 90%, rgba(62,217,165,0.10), transparent 50%),
+      var(--bg);
+    background-size: 26px 26px, 100% 100%, 100% 100%;
+    color:var(--cream);
+    font-family:'Zen Maru Gothic', sans-serif;
+    min-height:100%;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:26px 16px 60px;
+  }
+  .wrap{ width:100%; max-width:600px; }
+
+  .brand{ text-align:center; margin-bottom:22px; }
+  .brand .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px; letter-spacing:.2em; color:var(--muted); text-transform:uppercase;
+  }
+  .brand h1{
+    font-family:'Yusei Magic', sans-serif;
+    font-size:36px; margin-top:6px;
+    color:var(--yellow);
+    text-shadow: 3px 3px 0 var(--pink-deep);
+    letter-spacing:.02em;
+  }
+  .sync-dot{
+    display:inline-flex; align-items:center; gap:6px;
+    font-family:'JetBrains Mono', monospace; font-size:10px; color:var(--muted);
+    margin-top:10px;
+  }
+  .sync-dot i{ width:6px; height:6px; border-radius:50%; background:var(--mint); display:inline-block; animation:pulse 1.6s infinite; }
+  @keyframes pulse{ 0%,100%{opacity:1;} 50%{opacity:.25;} }
+
+  .screen{ display:none; }
+  .screen.active{ display:block; animation:fade .35s ease; }
+  @keyframes fade{ from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;} }
+
+  .card{
+    background:var(--bg2);
+    border:1px solid var(--line);
+    border-radius:22px;
+    padding:22px;
+    margin-bottom:16px;
+    box-shadow: 0 6px 0 rgba(0,0,0,0.15);
+  }
+  .card h2{
+    font-family:'Fredoka', sans-serif;
+    font-size:14px; letter-spacing:.03em; color:var(--yellow);
+    margin-bottom:14px; display:flex; align-items:center; gap:8px;
+  }
+
+  input[type=text], input[type=number]{
+    width:100%;
+    background:var(--bg);
+    border:2px solid var(--line);
+    color:var(--cream);
+    border-radius:14px;
+    padding:13px 15px;
+    font-family:'Zen Maru Gothic', sans-serif;
+    font-size:16px;
+    outline:none;
+    margin-bottom:12px;
+  }
+  input:focus{ border-color:var(--pink); }
+  input[type=text].code-input{
+    font-family:'JetBrains Mono', monospace;
+    letter-spacing:.35em;
+    text-align:center;
+    text-transform:uppercase;
+    font-size:22px;
+    font-weight:700;
+  }
+  label.fieldlabel{ font-size:12px; color:var(--muted); display:block; margin-bottom:6px; }
+
+  .btn{
+    width:100%; border:none; border-radius:16px; padding:16px;
+    font-family:'Fredoka', sans-serif; font-weight:600; font-size:17px;
+    cursor:pointer; transition:transform .1s, box-shadow .1s;
+    box-shadow:0 5px 0 rgba(0,0,0,0.22);
+  }
+  .btn:active{ transform:translateY(3px); box-shadow:0 2px 0 rgba(0,0,0,0.22); }
+  .btn:disabled{ opacity:.35; cursor:not-allowed; }
+  .btn.pink{ background:var(--pink); color:#1a0f2e; }
+  .btn.yellow{ background:var(--yellow); color:#1a0f2e; }
+  .btn.mint{ background:var(--mint); color:#0e2b23; }
+  .btn.ghost{ background:none; border:2px solid var(--line); color:var(--cream); box-shadow:none; }
+  .btn.ghost:active{ transform:none; }
+  .btn.danger{ background:none; border:2px solid var(--flame); color:var(--flame); box-shadow:none; }
+  .btn.small{ padding:11px; font-size:14px; }
+
+  .choice-row{ display:flex; gap:10px; margin-bottom:16px; }
+  .choice-row .btn{ flex:1; }
+
+  .hint{ font-size:12px; color:var(--muted); margin-top:8px; text-align:center; }
+  .err{ font-size:13px; color:var(--flame); text-align:center; margin-top:6px; min-height:16px; }
+
+  /* ---------- room code ticket ---------- */
+  .ticket{
+    position:relative;
+    background:var(--cream);
+    color:#1a0f2e;
+    border-radius:20px;
+    padding:22px 16px;
+    text-align:center;
+    margin-bottom:18px;
+    border:2px dashed rgba(26,15,46,0.25);
+  }
+  .ticket::before, .ticket::after{
+    content:""; position:absolute; top:50%; width:22px; height:22px;
+    background:var(--bg); border-radius:50%; transform:translateY(-50%);
+  }
+  .ticket::before{ left:-11px; }
+  .ticket::after{ right:-11px; }
+  .ticket .tlabel{
+    font-family:'JetBrains Mono', monospace; font-size:10px; letter-spacing:.2em;
+    color:#8a7ba0; text-transform:uppercase;
+  }
+  .ticket .tcode{
+    font-family:'Fredoka', sans-serif; font-weight:700; font-size:40px;
+    letter-spacing:.18em; color:var(--pink-deep); margin-top:4px;
+  }
+  .ticket .tcopy{
+    margin-top:10px; background:none; border:none; color:#8a7ba0;
+    font-family:'JetBrains Mono', monospace; font-size:11px; cursor:pointer;
+  }
+  .ticket .tcopy:hover{ color:var(--pink-deep); }
+
+  /* ---------- player list ---------- */
+  .player-list{ display:flex; flex-direction:column; gap:8px; margin-bottom:6px; }
+  .player-chip{
+    display:flex; align-items:center; justify-content:space-between;
+    background:var(--bg); border:1px solid var(--line); border-radius:14px;
+    padding:11px 14px;
+  }
+  .player-chip .pn{ font-weight:700; display:flex; align-items:center; gap:6px; }
+  .player-chip .crown{ font-size:13px; }
+  .player-chip button{ background:none; border:none; color:var(--muted); font-family:'JetBrains Mono', monospace; font-size:11px; cursor:pointer; }
+  .player-chip button:hover{ color:var(--flame); }
+
+  /* ---------- scoreboard ---------- */
+  .scoreboard{ display:flex; gap:8px; overflow-x:auto; margin-bottom:18px; padding-bottom:4px; }
+  .score-card{
+    flex:none; min-width:94px; background:var(--bg2); border:1px solid var(--line);
+    border-radius:16px; padding:10px 12px; text-align:center; position:relative;
+  }
+  .score-card.active{ border-color:var(--yellow); box-shadow:0 0 0 1px var(--yellow) inset; }
+  .score-card.me{ background:var(--bg3); }
+  .score-card .role{ font-family:'JetBrains Mono', monospace; font-size:9px; color:var(--yellow); letter-spacing:.08em; text-transform:uppercase; height:12px; }
+  .score-card .nm{ font-weight:700; font-size:13px; margin-top:2px; }
+  .score-card .sc{ font-family:'Fredoka', sans-serif; font-size:22px; font-weight:600; margin-top:2px; }
+
+  .describer-banner{ text-align:center; margin-bottom:18px; }
+  .describer-banner .eyebrow{ font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--muted); letter-spacing:.18em; text-transform:uppercase; }
+  .describer-banner .name{ font-family:'Yusei Magic', sans-serif; font-size:26px; color:var(--yellow); margin-top:4px; }
+
+  /* ---------- difficulty ---------- */
+  .diff-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .diff-btn{
+    background:var(--bg); border:2px solid var(--line); border-radius:18px;
+    padding:16px 10px; cursor:pointer; text-align:center; transition:.15s;
+  }
+  .diff-btn:active{ transform:translateY(2px); }
+  .diff-btn .flames{ font-size:16px; margin-bottom:6px; }
+  .diff-btn .label{ font-family:'Fredoka', sans-serif; font-weight:600; font-size:15px; }
+  .diff-btn .eg{ font-size:11px; color:var(--muted); margin-top:3px; }
+  .diff-btn[data-lv="1"]{ color:var(--mint); }
+  .diff-btn[data-lv="2"]{ color:var(--yellow); }
+  .diff-btn[data-lv="3"]{ color:var(--pink); }
+  .diff-btn[data-lv="4"]{ color:var(--flame); background:linear-gradient(180deg, var(--bg), #3a1018); border-color:rgba(255,75,62,0.4); }
+  .diff-btn[data-lv="4"]:active{ box-shadow:0 0 16px rgba(255,75,62,0.4); }
+
+  /* ---------- word ticket ---------- */
+  .word-card{
+    background:var(--cream); color:#1a0f2e; border-radius:22px;
+    padding:34px 20px; text-align:center; margin-bottom:16px; position:relative; overflow:hidden;
+  }
+  .word-card .lv-tag{
+    position:absolute; top:14px; left:14px;
+    font-family:'JetBrains Mono', monospace; font-size:10px; letter-spacing:.12em; text-transform:uppercase;
+    padding:4px 9px; border-radius:8px; background:#1a0f2e; color:var(--yellow);
+  }
+  .word-card .ja{ font-family:'Yusei Magic', sans-serif; font-size:40px; line-height:1.3; margin-top:16px; word-break:keep-all; }
+  .word-card .en{ font-family:'Fredoka', sans-serif; font-weight:600; font-size:18px; color:var(--pink-deep); margin-top:12px; }
+  .word-card .en::before{ content:"→ "; color:#8a7ba0; }
+
+  .waiting-card{
+    background:var(--bg2); border:2px dashed var(--line); border-radius:22px;
+    padding:44px 20px; text-align:center; margin-bottom:16px;
+  }
+  .waiting-card .ico{ font-size:34px; }
+  .waiting-card .msg{ font-family:'Yusei Magic', sans-serif; font-size:19px; color:var(--yellow); margin-top:12px; }
+  .waiting-card .sub{ font-size:13px; color:var(--muted); margin-top:8px; }
+  .dots span{ display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--muted); margin:0 3px; animation:bounce 1.2s infinite; }
+  .dots span:nth-child(2){ animation-delay:.15s; }
+  .dots span:nth-child(3){ animation-delay:.3s; }
+  @keyframes bounce{ 0%,60%,100%{ transform:translateY(0); opacity:.5;} 30%{ transform:translateY(-5px); opacity:1;} }
+
+  .action-row{ display:flex; flex-direction:column; gap:10px; }
+
+  /* ---------- picker overlay ---------- */
+  .picker{ display:none; position:fixed; inset:0; background:rgba(20,10,40,0.75); backdrop-filter:blur(2px); align-items:flex-end; justify-content:center; z-index:20; }
+  .picker.active{ display:flex; }
+  .picker-sheet{ width:100%; max-width:600px; background:var(--bg2); border:1px solid var(--line); border-radius:24px 24px 0 0; padding:22px; animation:slideup .22s ease; }
+  @keyframes slideup{ from{ transform:translateY(24px); opacity:0;} to{ transform:none; opacity:1;} }
+  .picker-sheet h3{ font-family:'Fredoka', sans-serif; font-size:16px; margin-bottom:14px; color:var(--yellow); }
+  .picker-opt{
+    width:100%; text-align:left; background:var(--bg); border:2px solid var(--line); color:var(--cream);
+    border-radius:14px; padding:14px 15px; margin-bottom:8px;
+    font-family:'Zen Maru Gothic', sans-serif; font-weight:700; font-size:15px; cursor:pointer;
+  }
+  .picker-opt:active{ border-color:var(--yellow); }
+  .picker-cancel{ width:100%; background:none; border:none; color:var(--muted); font-family:'JetBrains Mono', monospace; font-size:12px; padding:10px; cursor:pointer; }
+
+  /* ---------- victory ---------- */
+  .victory{ text-align:center; padding:32px 10px; }
+  .victory .crown{ font-size:52px; }
+  .victory .eyebrow{ font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--muted); letter-spacing:.2em; text-transform:uppercase; margin-top:10px; }
+  .victory h2{ font-family:'Yusei Magic', sans-serif; font-size:36px; color:var(--yellow); margin-top:8px; text-shadow:2px 2px 0 var(--pink-deep); }
+  .victory .sc{ font-family:'Fredoka', sans-serif; color:var(--muted); margin-top:6px; font-size:14px; }
+  .final-list{ margin:24px 0; display:flex; flex-direction:column; gap:8px; }
+  .final-row{ display:flex; justify-content:space-between; align-items:center; background:var(--bg2); border:1px solid var(--line); border-radius:14px; padding:11px 15px; }
+  .final-row.win{ border-color:var(--yellow); }
+  .final-row .fn{ font-weight:700; }
+  .final-row .fs{ font-family:'Fredoka', sans-serif; font-weight:600; }
+
+  .stack{ display:flex; flex-direction:column; gap:10px; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="brand">
+    <div class="eyebrow">English Only Word Game</div>
+    <h1>オンリーエイゴ</h1>
+  </div>
+
+  <!-- ===== HOME ===== -->
+  <div class="screen active" id="screen-home">
+    <div class="choice-row">
+      <button class="btn pink" id="showCreate">＋ ルームを作る</button>
+      <button class="btn ghost" id="showJoin">🔑 参加する</button>
+    </div>
+
+    <div class="card" id="createBox" style="display:none;">
+      <h2>🎉 新しいルーム</h2>
+      <label class="fieldlabel">あなたの名前</label>
+      <input type="text" id="createName" placeholder="例）たろう" maxlength="12">
+      <label class="fieldlabel">勝利点（何点で優勝か）</label>
+      <input type="number" id="createWinScore" value="5" min="1" max="99">
+      <button class="btn yellow" id="createRoomBtn">ルームを作成</button>
+      <div class="err" id="createErr"></div>
+    </div>
+
+    <div class="card" id="joinBox" style="display:none;">
+      <h2>🔑 ルームに参加</h2>
+      <label class="fieldlabel">ルームコード</label>
+      <input type="text" class="code-input" id="joinCode" placeholder="ABCD" maxlength="4">
+      <label class="fieldlabel">あなたの名前</label>
+      <input type="text" id="joinName" placeholder="例）はなこ" maxlength="12">
+      <button class="btn mint" id="joinRoomBtn">参加する</button>
+      <div class="err" id="joinErr"></div>
+    </div>
+    <div class="hint">ホストが「ルームを作る」でルームコードを発行し、参加者にコードを共有してください（最大6人）</div>
+  </div>
+
+  <!-- ===== LOBBY ===== -->
+  <div class="screen" id="screen-lobby">
+    <div class="ticket">
+      <div class="tlabel">Room Code</div>
+      <div class="tcode" id="lobbyCode">ABCD</div>
+      <button class="tcopy" id="copyCodeBtn">📋 コードをコピー</button>
+    </div>
+
+    <div class="card">
+      <h2 id="lobbyHeading">👥 参加者</h2>
+      <div class="player-list" id="lobbyPlayerList"></div>
+    </div>
+
+    <div id="hostStartBox" style="display:none;">
+      <button class="btn pink" id="startGameBtn">ゲームを始める</button>
+      <div class="hint" id="lobbyHint">2人以上集まったら開始できます</div>
+    </div>
+    <div class="waiting-card" id="guestWaitBox" style="display:none;">
+      <div class="ico">⏳</div>
+      <div class="msg">ホストの開始を待っています<span class="dots"><span></span><span></span><span></span></span></div>
+    </div>
+    <button class="btn ghost small" id="leaveLobbyBtn" style="margin-top:12px;">ルームを出る</button>
+  </div>
+
+  <!-- ===== PLAY ===== -->
+  <div class="screen" id="screen-play">
+    <div class="scoreboard" id="scoreboard"></div>
+    <div class="describer-banner">
+      <div class="eyebrow">出題者</div>
+      <div class="name" id="describerName">-</div>
+    </div>
+
+    <!-- I am describer, choosing difficulty -->
+    <div id="diffStage" style="display:none;">
+      <div class="card">
+        <h2>難易度を選んでください</h2>
+        <div class="diff-grid">
+          <div class="diff-btn" data-lv="1"><div class="flames">🟢</div><div class="label">簡単</div><div class="eg">傘・ハンバーガー</div></div>
+          <div class="diff-btn" data-lv="2"><div class="flames">🟡</div><div class="label">普通</div><div class="eg">エレベーター</div></div>
+          <div class="diff-btn" data-lv="3"><div class="flames">🟠</div><div class="label">難しい</div><div class="eg">ノートパソコン</div></div>
+          <div class="diff-btn" data-lv="4"><div class="flames">🔥🔥🔥🔥</div><div class="label">地獄級</div><div class="eg">空気を読む</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- I am describer, word shown -->
+    <div id="wordStage" style="display:none;">
+      <div class="word-card">
+        <span class="lv-tag" id="lvTag">LV.1</span>
+        <div class="ja" id="wordJa">お題</div>
+        <div class="en" id="wordEn">translation</div>
+      </div>
+      <div class="stack">
+        <button class="btn ghost small" id="redrawBtn">🔁 別のお題にする（点数は入りません）</button>
+        <button class="btn mint" id="correctBtn">✅ 正解者がいた！誰が当てた？</button>
+        <button class="btn danger" id="foulBtn">🚫 日本語を使った！誰が気づいた？</button>
+      </div>
+    </div>
+
+    <!-- I am NOT describer, waiting for difficulty pick -->
+    <div id="waitDiffStage" style="display:none;">
+      <div class="waiting-card">
+        <div class="ico">🎯</div>
+        <div class="msg" id="waitDiffMsg">難易度を選んでいます<span class="dots"><span></span><span></span><span></span></span></div>
+      </div>
+    </div>
+
+    <!-- I am NOT describer, word shown to describer only -->
+    <div id="waitWordStage" style="display:none;">
+      <div class="waiting-card">
+        <span class="lv-tag" id="lvTagWait" style="position:static; display:inline-block; margin-bottom:12px;">LV.1</span>
+        <div class="ico">🗣️</div>
+        <div class="msg">英語で説明中！<span class="dots"><span></span><span></span><span></span></span></div>
+        <div class="sub">日本語を言ったら気づいた人の勝ち</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== VICTORY ===== -->
+  <div class="screen" id="screen-victory">
+    <div class="victory">
+      <div class="crown">🏆</div>
+      <div class="eyebrow">Winner</div>
+      <h2 id="winnerName">-</h2>
+      <div class="sc" id="winnerScore">-</div>
+    </div>
+    <div class="final-list" id="finalList"></div>
+    <div id="hostVictoryBox" class="stack" style="display:none;">
+      <button class="btn pink" id="rematchBtn">同じメンバーでもう一度</button>
+    </div>
+    <button class="btn ghost" id="exitRoomBtn">ルームを出る</button>
+  </div>
+</div>
+
+<!-- picker overlay -->
+<div class="picker" id="picker">
+  <div class="picker-sheet">
+    <h3 id="pickerTitle">選択してください</h3>
+    <div id="pickerOpts"></div>
+    <button class="picker-cancel" id="pickerCancel">キャンセル</button>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+/* ==============================================
+   ▼▼▼ ここにFirebaseの設定を貼り付けてください ▼▼▼
+   Firebaseコンソール → プロジェクトの設定 → マイアプリ → SDK設定
+   ============================================== */
+const firebaseConfig = {
+  apiKey: "AIzaSyBbGb9DFv8vRSw7nLhqQtb4VGIeclMTG1I",
+  authDomain: "only-eigo.firebaseapp.com",
+  databaseURL: "https://only-eigo-default-rtdb.firebaseio.com",
+  projectId: "only-eigo",
+  storageBucket: "only-eigo.firebasestorage.app",
+  messagingSenderId: "497085613674",
+  appId: "1:497085613674:web:8542cf458e6ad41a6cac13"
+};
+/* ▲▲▲ ここまで ▲▲▲ */
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+</script>
+<script>
+/* ---------------- word banks ---------------- */
+const WORDS = {
+  1: [["傘","umbrella"],["ハンバーガー","hamburger"],["机","desk"],["椅子","chair"],
+      ["犬","dog"],["猫","cat"],["りんご","apple"],["靴","shoes"],["帽子","hat"],
+      ["時計","clock"],["電話","phone"],["鉛筆","pencil"],["本","book"],["水","water"],
+      ["太陽","sun"],["空","sky"],["車","car"],["自転車","bicycle"],["魚","fish"],["花","flower"],
+      ["卵","egg"],["牛乳","milk"],["鞄","bag"],["窓","window"],["ドア","door"]],
+  2: [["エレベーター","elevator"],["エスカレーター","escalator"],["冷蔵庫","refrigerator"],
+      ["洗濯機","washing machine"],["信号機","traffic light"],["消火器","fire extinguisher"],
+      ["電子レンジ","microwave"],["掃除機","vacuum cleaner"],["図書館","library"],
+      ["美容院","hair salon"],["歯医者","dentist"],["郵便局","post office"],
+      ["駐車場","parking lot"],["交差点","intersection"],["遊園地","amusement park"],
+      ["財布","wallet"],["傘立て","umbrella stand"],["扇風機","electric fan"],
+      ["自動販売機","vending machine"],["踏切","railroad crossing"]],
+  3: [["折り畳み傘","folding umbrella"],["ノートパソコン","laptop"],["加湿器","humidifier"],
+      ["空気清浄機","air purifier"],["全自動洗濯機","fully automatic washing machine"],
+      ["生活習慣病","lifestyle disease"],["確定申告","tax return filing"],
+      ["首都高速道路","metropolitan expressway"],["建築基準法","building code"],
+      ["炊飯器","rice cooker"],["体温計","thermometer"],["賃貸契約","rental lease"],
+      ["健康保険証","health insurance card"],["満員電車","packed commuter train"]],
+  4: [["阿吽の呼吸","perfect unspoken teamwork"],["忖度","anticipating someone's wishes"],
+      ["一期一会","a once-in-a-lifetime encounter"],["積読","buying books you never read"],
+      ["五月病","post-holiday slump in new employees"],["判官贔屓","sympathy for the underdog"],
+      ["玉虫色","a deliberately vague compromise"],["腹芸","silent power negotiation"],
+      ["空気を読む","reading the room"],["出る杭は打たれる","the nail that sticks out gets hammered"],
+      ["猫をかぶる","pretending to be gentler than you are"],["八方美人","trying to please everyone"],
+      ["根回し","informal groundwork before a decision"],["建前と本音","public stance vs true feelings"]]
+};
+const LV_LABEL = {1:"簡単",2:"普通",3:"難しい",4:"地獄級"};
+const MAX_PLAYERS = 6;
+
+/* ---------------- helpers ---------------- */
+function uid(){ return Math.random().toString(36).slice(2,10); }
+function genRoomCode(){
+  const chars='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  let s=''; for(let i=0;i<4;i++) s+=chars[Math.floor(Math.random()*chars.length)];
+  return s;
+}
+function shuffled(arr){
+  const a=arr.slice();
+  for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function freshDecks(){ return {1:shuffled(WORDS[1]),2:shuffled(WORDS[2]),3:shuffled(WORDS[3]),4:shuffled(WORDS[4])}; }
+
+/* ---------------- local (per-device) identity ---------------- */
+let myId = uid();
+let myName = '';
+let roomCode = null;
+
+/* ---------------- storage helpers (Firebase) ---------------- */
+function roomRef(code){ return db.ref('rooms/'+code); }
+async function readRoom(code){
+  try{
+    const snap = await roomRef(code).get();
+    return snap.exists() ? snap.val() : null;
+  }catch(e){ console.error(e); return null; }
+}
+async function writeRoom(state){
+  state.updatedAt = Date.now();
+  try{
+    await roomRef(state.code).set(state);
+    return true;
+  }catch(e){ console.error(e); return false; }
+}
+/* realtime listener */
+let roomListener = null;
+function listenRoom(code){
+  stopListening();
+  roomListener = roomRef(code);
+  roomListener.on('value', (snap)=>{
+    const state = snap.val();
+    if(!state) return;
+    // Firebase drops empty arrays; restore
+    if(!state.players) state.players = [];
+    if(!state.decks) state.decks = freshDecks();
+    [1,2,3,4].forEach(lv=>{ if(!state.decks[lv]) state.decks[lv]=[]; });
+    if(state.phase==='lobby') renderLobby(state);
+    else if(state.phase==='playing'){ if(!document.getElementById('screen-play').classList.contains('active')) goTo('play'); renderPlay(state); }
+    else if(state.phase==='victory'){ if(!document.getElementById('screen-victory').classList.contains('active')) goTo('victory'); renderVictory(state); }
+  });
+}
+function stopListening(){ if(roomListener){ roomListener.off(); roomListener=null; } }
+
+/* ---------------- screens ---------------- */
+function goTo(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+}
+
+/* ---------------- HOME screen ---------------- */
+const showCreate = document.getElementById('showCreate');
+const showJoin = document.getElementById('showJoin');
+const createBox = document.getElementById('createBox');
+const joinBox = document.getElementById('joinBox');
+showCreate.onclick = ()=>{ createBox.style.display='block'; joinBox.style.display='none'; };
+showJoin.onclick = ()=>{ joinBox.style.display='block'; createBox.style.display='none'; };
+
+document.getElementById('createRoomBtn').onclick = async ()=>{
+  const name = document.getElementById('createName').value.trim();
+  const winScore = Math.max(1, parseInt(document.getElementById('createWinScore').value)||5);
+  const errEl = document.getElementById('createErr');
+  if(!name){ errEl.textContent='名前を入力してください'; return; }
+  errEl.textContent='';
+  const code = genRoomCode();
+  myName = name;
+  const state = {
+    code, winScore, phase:'lobby',
+    players:[{id:myId, name, score:0}],
+    describerIdx:0, roundPhase:'idle', currentWord:null,
+    decks: freshDecks(), winnerId:null
+  };
+  const ok = await writeRoom(state);
+  if(!ok){ errEl.textContent='ルーム作成に失敗しました。もう一度お試しください'; return; }
+  roomCode = code;
+  enterLobby(state);
+};
+
+document.getElementById('joinRoomBtn').onclick = async ()=>{
+  const code = document.getElementById('joinCode').value.trim().toUpperCase();
+  const name = document.getElementById('joinName').value.trim();
+  const errEl = document.getElementById('joinErr');
+  if(!code || !name){ errEl.textContent='コードと名前を入力してください'; return; }
+  errEl.textContent='参加中…';
+  const state = await readRoom(code);
+  if(!state){ errEl.textContent='ルームが見つかりません。コードを確認してください'; return; }
+  if(state.players.length >= MAX_PLAYERS && !state.players.some(p=>p.name===name)){
+    errEl.textContent='満員です（最大'+MAX_PLAYERS+'人）'; return;
+  }
+  if(!state.players.some(p=>p.name===name)){
+    state.players.push({id:myId, name, score:0});
+    await writeRoom(state);
+  } else {
+    // reclaim existing name slot (e.g. after reload)
+    const existing = state.players.find(p=>p.name===name);
+    myId = existing.id;
+  }
+  errEl.textContent='';
+  myName = name;
+  roomCode = code;
+  if(state.phase==='lobby') enterLobby(state);
+  else if(state.phase==='playing') enterPlay(state);
+  else enterVictory(state);
+};
+
+/* ---------------- LOBBY screen ---------------- */
+function enterLobby(state){
+  goTo('lobby');
+  renderLobby(state);
+  listenRoom(roomCode);
+}
+function renderLobby(state){
+  document.getElementById('lobbyCode').textContent = state.code;
+  const list = document.getElementById('lobbyPlayerList');
+  list.innerHTML='';
+  state.players.forEach((p,i)=>{
+    const row = document.createElement('div');
+    row.className='player-chip';
+    row.innerHTML = `<span class="pn">${i===0?'<span class="crown">👑</span>':''}${escapeHtml(p.name)}${p.id===myId?' (自分)':''}</span>`;
+    list.appendChild(row);
+  });
+  document.getElementById('lobbyHeading').textContent = `👥 参加者（${state.players.length}/${MAX_PLAYERS}）`;
+  const isHost = state.players[0] && state.players[0].id===myId;
+  document.getElementById('hostStartBox').style.display = isHost ? 'block':'none';
+  document.getElementById('guestWaitBox').style.display = isHost ? 'none':'block';
+  document.getElementById('startGameBtn').disabled = state.players.length<2;
+}
+document.getElementById('copyCodeBtn').onclick = ()=>{
+  const code = document.getElementById('lobbyCode').textContent;
+  if(navigator.clipboard) navigator.clipboard.writeText(code).catch(()=>{});
+};
+document.getElementById('startGameBtn').onclick = async ()=>{
+  const state = await readRoom(roomCode);
+  if(!state) return;
+  state.phase='playing'; state.roundPhase='idle'; state.describerIdx=0;
+  state.decks = freshDecks(); state.players.forEach(p=>p.score=0);
+  await writeRoom(state);
+  enterPlay(state);
+};
+document.getElementById('leaveLobbyBtn').onclick = ()=>{
+  stopListening(); roomCode=null; goTo('home');
+};
+
+/* ---------------- PLAY screen ---------------- */
+const scoreboardEl = document.getElementById('scoreboard');
+const describerNameEl = document.getElementById('describerName');
+const diffStage = document.getElementById('diffStage');
+const wordStage = document.getElementById('wordStage');
+const waitDiffStage = document.getElementById('waitDiffStage');
+const waitWordStage = document.getElementById('waitWordStage');
+
+function enterPlay(state){ goTo('play'); renderPlay(state); listenRoom(roomCode); }
+
+function renderPlay(state){
+  scoreboardEl.innerHTML='';
+  state.players.forEach((p,i)=>{
+    const c = document.createElement('div');
+    c.className='score-card'+(i===state.describerIdx?' active':'')+(p.id===myId?' me':'');
+    c.innerHTML = `<div class="role">${i===state.describerIdx?'出題者':''}</div>
+                   <div class="nm">${escapeHtml(p.name)}</div>
+                   <div class="sc">${p.score}</div>`;
+    scoreboardEl.appendChild(c);
+  });
+  const describer = state.players[state.describerIdx];
+  describerNameEl.textContent = describer ? describer.name : '-';
+  const amIDescriber = describer && describer.id===myId;
+
+  [diffStage,wordStage,waitDiffStage,waitWordStage].forEach(el=>el.style.display='none');
+
+  if(amIDescriber && state.roundPhase==='idle'){
+    diffStage.style.display='block';
+  } else if(amIDescriber && state.roundPhase==='word-shown'){
+    wordStage.style.display='block';
+    document.getElementById('wordJa').textContent = state.currentWord.ja;
+    document.getElementById('wordEn').textContent = state.currentWord.en;
+    document.getElementById('lvTag').textContent = 'LV.'+state.currentWord.lv+' '+LV_LABEL[state.currentWord.lv];
+  } else if(!amIDescriber && state.roundPhase==='idle'){
+    waitDiffStage.style.display='block';
+    document.getElementById('waitDiffMsg').innerHTML = escapeHtml(describer.name)+'さんが難易度を選んでいます<span class="dots"><span></span><span></span><span></span></span>';
+  } else if(!amIDescriber && state.roundPhase==='word-shown'){
+    waitWordStage.style.display='block';
+    document.getElementById('lvTagWait').textContent = 'LV.'+state.currentWord.lv+' '+LV_LABEL[state.currentWord.lv];
+  }
+}
+
+document.querySelectorAll('.diff-btn').forEach(btn=>{
+  btn.addEventListener('click', async ()=>{
+    const lv = parseInt(btn.dataset.lv);
+    const state = await readRoom(roomCode);
+    if(!state) return;
+    if(!state.decks[lv] || state.decks[lv].length===0) state.decks[lv]=shuffled(WORDS[lv]);
+    const [ja,en] = state.decks[lv].pop();
+    state.currentWord = {ja,en,lv};
+    state.roundPhase = 'word-shown';
+    await writeRoom(state);
+    renderPlay(state);
+  });
+});
+
+document.getElementById('redrawBtn').onclick = async ()=>{
+  const state = await readRoom(roomCode);
+  if(!state || !state.currentWord) return;
+  const lv = state.currentWord.lv;
+  if(!state.decks[lv] || state.decks[lv].length===0) state.decks[lv]=shuffled(WORDS[lv]);
+  const [ja,en] = state.decks[lv].pop();
+  state.currentWord = {ja,en,lv};
+  await writeRoom(state);
+  renderPlay(state);
+};
+
+/* ---- picker for correct / foul ---- */
+const picker = document.getElementById('picker');
+const pickerTitle = document.getElementById('pickerTitle');
+const pickerOpts = document.getElementById('pickerOpts');
+document.getElementById('pickerCancel').onclick = ()=> picker.classList.remove('active');
+
+function openPicker(title, players, excludeId, onPick){
+  pickerTitle.textContent = title;
+  pickerOpts.innerHTML='';
+  players.forEach((p,i)=>{
+    if(p.id===excludeId) return;
+    const b = document.createElement('button');
+    b.className='picker-opt';
+    b.textContent = p.name;
+    b.onclick = ()=>{ picker.classList.remove('active'); onPick(i); };
+    pickerOpts.appendChild(b);
+  });
+  picker.classList.add('active');
+}
+
+document.getElementById('correctBtn').onclick = async ()=>{
+  const state = await readRoom(roomCode);
+  if(!state) return;
+  openPicker('誰が正解した？', state.players, state.players[state.describerIdx].id, async (guesserIdx)=>{
+    const s2 = await readRoom(roomCode); if(!s2) return;
+    s2.players[guesserIdx].score += 1;
+    s2.players[s2.describerIdx].score += 1;
+    await afterScoring(s2);
+  });
+};
+document.getElementById('foulBtn').onclick = async ()=>{
+  const state = await readRoom(roomCode);
+  if(!state) return;
+  openPicker('誰が日本語使用に気づいた？', state.players, state.players[state.describerIdx].id, async (callerIdx)=>{
+    const s2 = await readRoom(roomCode); if(!s2) return;
+    s2.players[callerIdx].score += 1;
+    await afterScoring(s2);
+  });
+};
+async function afterScoring(state){
+  const winner = state.players.find(p=>p.score>=state.winScore);
+  if(winner){
+    state.phase='victory'; state.winnerId=winner.id;
+    await writeRoom(state);
+    enterVictory(state);
+    return;
+  }
+  state.describerIdx = (state.describerIdx+1) % state.players.length;
+  state.roundPhase='idle'; state.currentWord=null;
+  await writeRoom(state);
+  renderPlay(state);
+}
+
+/* ---------------- VICTORY screen ---------------- */
+function enterVictory(state){ goTo('victory'); renderVictory(state); listenRoom(roomCode); }
+function renderVictory(state){
+  const winner = state.players.find(p=>p.id===state.winnerId) || state.players.slice().sort((a,b)=>b.score-a.score)[0];
+  document.getElementById('winnerName').textContent = winner.name;
+  document.getElementById('winnerScore').textContent = winner.score+' 点で優勝';
+  const finalList = document.getElementById('finalList');
+  finalList.innerHTML='';
+  state.players.slice().sort((a,b)=>b.score-a.score).forEach(p=>{
+    const row = document.createElement('div');
+    row.className='final-row'+(p.id===winner.id?' win':'');
+    row.innerHTML = `<span class="fn">${escapeHtml(p.name)}</span><span class="fs">${p.score}</span>`;
+    finalList.appendChild(row);
+  });
+  const isHost = state.players[0] && state.players[0].id===myId;
+  document.getElementById('hostVictoryBox').style.display = isHost ? 'flex':'none';
+}
+document.getElementById('rematchBtn').onclick = async ()=>{
+  const state = await readRoom(roomCode);
+  if(!state) return;
+  state.players.forEach(p=>p.score=0);
+  state.describerIdx=0; state.phase='playing'; state.roundPhase='idle'; state.currentWord=null;
+  state.decks = freshDecks(); state.winnerId=null;
+  await writeRoom(state);
+  enterPlay(state);
+};
+document.getElementById('exitRoomBtn').onclick = ()=>{
+  stopListening(); roomCode=null; goTo('home');
+};
+
+
+</script>
+</body>
+</html>
